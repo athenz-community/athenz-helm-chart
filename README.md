@@ -1,6 +1,6 @@
 # Athenz Kubernetes showcase Helm chart
 
-This chart installs the Kubernetes setups described in [`SHOWCASES_KUBERNETES.md`](../../docs/SHOWCASES_KUBERNETES.md) and [`SHOWCASES_USERAUTH_KUBERNETES.md`](../../docs/SHOWCASES_USERAUTH_KUBERNETES.md) with Helm. It bundles the Kustomize resources and configuration in the chart, and uses Helm hook Jobs to create certificates, register Athenz resources, and create the RustFS bucket. No long-running operator is required.
+This chart installs the Kubernetes setups described in [`SHOWCASES_KUBERNETES.md`](https://github.com/athenz-community/athenz-distribution/blob/main/docs/SHOWCASES_KUBERNETES.md) and [`SHOWCASES_USERAUTH_KUBERNETES.md`](https://github.com/athenz-community/athenz-distribution/blob/main/docs/SHOWCASES_USERAUTH_KUBERNETES.md) with Helm. It bundles the Kustomize resources and configuration in the chart, and uses Helm hook Jobs to create certificates, register Athenz resources, and create the RustFS bucket. No long-running operator is required.
 
 Install Helm releases in the `default` namespace so their release records remain outside the `athenz`, `crypki`, and `keycloak` namespaces created by the chart. Each phase uses `--wait` and proceeds after the previous phase's Pods or hook Jobs finish. A cluster and `helm` are required. Creating a KinD cluster and loading local images are outside the scope of this chart.
 
@@ -131,6 +131,6 @@ Omit release names that do not exist. Uninstalling `showcase-vault` also deletes
 
 ## CI tests
 
-[test-kubernetes-helm.yaml](../../.github/workflows/test-kubernetes-helm.yaml) installs the `basic`, `crypki`, `syncer`, `userauth`, and `vault` scenarios separately on KinD and runs the existing Kubernetes functional tests. The workflow contains the Helm commands that install and switch phases. Set `athenz_image_tag` in `workflow_dispatch` to skip the local Athenz build.
+[test-kubernetes-helm.yaml](https://github.com/athenz-community/athenz-distribution/blob/main/.github/workflows/test-kubernetes-helm.yaml) installs the `basic`, `crypki`, `syncer`, `userauth`, and `vault` scenarios separately on KinD and runs the existing Kubernetes functional tests. The workflow contains the Helm commands that install and switch phases. Set `athenz_image_tag` in `workflow_dispatch` to skip the local Athenz build.
 
 This chart's Secrets are stored in Kubernetes and in Helm release history. The default Keycloak password and RustFS credentials are the same test values as in the original showcase; change them through values on shared clusters. The `rustfs` CoreDNS change requires access to the ConfigMap and Deployment in `kube-system`. The `syncer` PVC requires a StorageClass that supports dynamic provisioning.
