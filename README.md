@@ -11,10 +11,10 @@ Run the following commands from the repository root. Add the same `-f my-values.
 ### Basic setup
 
 ```sh
-helm upgrade --install showcase-pki charts/athenz-showcase -n default --set phase=pki --wait --timeout 15m
-helm upgrade --install showcase-core charts/athenz-showcase -n default --set phase=core --wait --timeout 15m
-helm upgrade --install showcase-identityprovider charts/athenz-showcase -n default --set phase=identityprovider --wait --timeout 15m
-helm upgrade --install showcase-workloads charts/athenz-showcase -n default --set phase=workloads --wait --timeout 15m
+helm upgrade --install showcase-pki . -n default --set phase=pki --wait --timeout 15m
+helm upgrade --install showcase-core . -n default --set phase=core --wait --timeout 15m
+helm upgrade --install showcase-identityprovider . -n default --set phase=identityprovider --wait --timeout 15m
+helm upgrade --install showcase-workloads . -n default --set phase=workloads --wait --timeout 15m
 ```
 
 ### Crypki and user authentication
@@ -22,10 +22,10 @@ helm upgrade --install showcase-workloads charts/athenz-showcase -n default --se
 For a new installation, install Crypki before Athenz. The `crypki` phase's hook Job waits for Crypki to become ready and then re-signs the Athenz certificates.
 
 ```sh
-helm upgrade --install showcase-pki charts/athenz-showcase -n default --set phase=pki --wait --timeout 15m
-helm upgrade --install showcase-crypki charts/athenz-showcase -n default --set phase=crypki --wait --timeout 15m
-helm upgrade --install showcase-core charts/athenz-showcase -n default --set phase=core --set zts.certSigner=crypki --wait --timeout 15m
-helm upgrade --install showcase-oauth2 charts/athenz-showcase -n default --set phase=oauth2 --wait --timeout 15m
+helm upgrade --install showcase-pki . -n default --set phase=pki --wait --timeout 15m
+helm upgrade --install showcase-crypki . -n default --set phase=crypki --wait --timeout 15m
+helm upgrade --install showcase-core . -n default --set phase=core --set zts.certSigner=crypki --wait --timeout 15m
+helm upgrade --install showcase-oauth2 . -n default --set phase=oauth2 --wait --timeout 15m
 ```
 
 For the full setup, also install `showcase-identityprovider` and `showcase-workloads` from the basic setup after `showcase-core`. The `oauth2` phase installs Dex, Envoy, Keycloak, and a Postgres sidecar, then registers Keycloak's external users in Athenz. The original showcase realm is bundled with Keycloak.
@@ -33,11 +33,11 @@ For the full setup, also install `showcase-identityprovider` and `showcase-workl
 ### ZMS Domain Syncer
 
 ```sh
-helm upgrade --install showcase-pki charts/athenz-showcase -n default --set phase=pki --wait --timeout 15m
-helm upgrade --install showcase-core charts/athenz-showcase -n default --set phase=core --wait --timeout 15m
-helm upgrade --install showcase-rustfs charts/athenz-showcase -n default --set phase=rustfs --wait --timeout 15m
-helm upgrade --install showcase-syncer charts/athenz-showcase -n default --set phase=syncer --wait --timeout 15m
-helm upgrade showcase-core charts/athenz-showcase -n default --reuse-values --set zts.changeLogStore=s3 --wait --timeout 15m
+helm upgrade --install showcase-pki . -n default --set phase=pki --wait --timeout 15m
+helm upgrade --install showcase-core . -n default --set phase=core --wait --timeout 15m
+helm upgrade --install showcase-rustfs . -n default --set phase=rustfs --wait --timeout 15m
+helm upgrade --install showcase-syncer . -n default --set phase=syncer --wait --timeout 15m
+helm upgrade showcase-core . -n default --reuse-values --set zts.changeLogStore=s3 --wait --timeout 15m
 ```
 
 The `rustfs` phase adds a virtual hosted-style S3 rewrite rule to CoreDNS and creates a bucket in RustFS. The `syncer` phase creates a PVC and CronJob, then runs an initial sync Job using the same Pod definition. After the initial sync succeeds, the final `helm upgrade` switches ZTS to the S3 change log store. Without `syncer`, ZTS continues to fetch data directly from ZMS.
@@ -45,11 +45,11 @@ The `rustfs` phase adds a virtual hosted-style S3 rewrite rule to CoreDNS and cr
 ### Vault certificate signing
 
 ```sh
-helm upgrade --install showcase-pki charts/athenz-showcase -n default --set phase=pki --wait --timeout 15m
-helm upgrade --install showcase-vault charts/athenz-showcase -n default --set phase=vault --wait --timeout 15m
-helm upgrade --install showcase-core charts/athenz-showcase -n default --set phase=core --set zts.certSigner=vault --wait --timeout 15m
-helm upgrade --install showcase-identityprovider charts/athenz-showcase -n default --set phase=identityprovider --wait --timeout 15m
-helm upgrade --install showcase-workloads charts/athenz-showcase -n default --set phase=workloads --wait --timeout 15m
+helm upgrade --install showcase-pki . -n default --set phase=pki --wait --timeout 15m
+helm upgrade --install showcase-vault . -n default --set phase=vault --wait --timeout 15m
+helm upgrade --install showcase-core . -n default --set phase=core --set zts.certSigner=vault --wait --timeout 15m
+helm upgrade --install showcase-identityprovider . -n default --set phase=identityprovider --wait --timeout 15m
+helm upgrade --install showcase-workloads . -n default --set phase=workloads --wait --timeout 15m
 ```
 
 After Vault becomes ready, the `vault` phase stores AppRole credentials in a Secret and re-signs Athenz certificates with Vault PKI. You can also install the `oauth2` phase after `core` if needed. This setup uses the same development Vault as the existing Vault showcase.
@@ -129,8 +129,8 @@ helm uninstall showcase-pki -n default
 
 Omit release names that do not exist. Uninstalling `showcase-vault` also deletes the Vault namespace. With `namespaces.create=false`, existing namespaces remain.
 
-## CI tests
+## CI validation
 
-[test-kubernetes-helm.yaml](https://github.com/athenz-community/athenz-distribution/blob/main/.github/workflows/test-kubernetes-helm.yaml) installs the `basic`, `crypki`, `syncer`, `userauth`, and `vault` scenarios separately on KinD and runs the existing Kubernetes functional tests. The workflow contains the Helm commands that install and switch phases. Set `athenz_image_tag` in `workflow_dispatch` to skip the local Athenz build.
+[helm-lint.yaml](.github/workflows/helm-lint.yaml) runs `helm lint --strict` for every phase and the Crypki, Vault, and S3 core variants on pushes and pull requests to `main`. Its `build` job satisfies the required GitHub status check.
 
 This chart's Secrets are stored in Kubernetes and in Helm release history. The default Keycloak password and RustFS credentials are the same test values as in the original showcase; change them through values on shared clusters. The `rustfs` CoreDNS change requires access to the ConfigMap and Deployment in `kube-system`. The `syncer` PVC requires a StorageClass that supports dynamic provisioning.
